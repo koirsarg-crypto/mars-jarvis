@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MARS JARVIS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#03070f;--cyan:#38e8ff;--amber:#ffb547;--red:#ff5470;--text:#dff6ff;--muted:#7f9bb0;--glass:rgba(20,45,75,.35);--line:rgba(56,232,255,.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:radial-gradient(circle at 70% 10%,#0b2038,var(--bg) 60%) fixed;color:var(--text);font:500 16px/1.45 Rajdhani,system-ui,sans-serif;min-height:100vh}
+h1,h2,h3,.brand,.stat b{font-family:Orbitron,Rajdhani,sans-serif;letter-spacing:.08em}
+h1{font-size:1.1rem;text-transform:uppercase}h3{font-size:.85rem;color:var(--cyan);text-transform:uppercase}
+.hud-bg{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+.grid{position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:48px 48px;opacity:.18}
+.scan{position:absolute;left:0;right:0;height:160px;background:linear-gradient(transparent,rgba(56,232,255,.07),transparent);animation:scan 7s linear infinite}
+@keyframes scan{from{top:-160px}to{top:100%}}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 0 24px rgba(56,232,255,.05),0 8px 30px rgba(0,0,0,.35)}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;padding:16px;max-width:1300px;margin:auto}
+.sidebar{position:sticky;top:16px;height:calc(100vh - 32px);display:flex;flex-direction:column;padding:18px 12px}
+.brand{color:var(--cyan);font-size:1.15rem;text-shadow:0 0 12px var(--cyan);margin:0 8px 22px}.brand span{display:block;color:var(--text);font-size:.8rem}
+nav{display:flex;flex-direction:column;gap:6px}
+nav button{display:flex;gap:10px;align-items:center;background:none;border:1px solid transparent;color:var(--muted);font:600 1rem Rajdhani,system-ui,sans-serif;padding:10px 12px;border-radius:10px;cursor:pointer}
+nav button i{font-style:normal}
+nav button.active,nav button:hover{color:var(--cyan);border-color:var(--line);background:rgba(56,232,255,.08)}
+.sync{margin-top:auto;font-size:.85rem;color:var(--muted);padding:0 8px}
+main{display:flex;flex-direction:column;gap:14px;min-width:0}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 18px}
+.top-actions,.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted)}
+.chip{border:1px solid var(--line);border-radius:99px;padding:2px 12px;font-size:.85rem}
+.chip.on{color:var(--cyan);border-color:var(--cyan)}.chip.active{color:var(--amber);border-color:var(--amber)}.chip.muted-mic{color:var(--red);border-color:var(--red)}
+.btn{background:rgba(56,232,255,.08);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 16px;font:600 .95rem Rajdhani,system-ui,sans-serif;cursor:pointer}
+.btn:hover{border-color:var(--cyan)}.btn.primary{background:rgba(56,232,255,.2);color:var(--cyan)}.btn.danger{color:var(--red)}
+.btn.small{padding:3px 10px;font-size:.85rem}
+.btn.pressed{background:var(--amber);color:#000}
+.ptt{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+input,textarea,select{background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font:500 16px Rajdhani,system-ui,sans-serif;width:100%}
+.row>input{flex:1;min-width:180px;width:auto}.row>select{width:auto}
+.view{display:none;flex-direction:column;gap:14px}.view.active{display:flex;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.panel{padding:16px;display:flex;flex-direction:column;gap:12px}.panel.row{flex-direction:row}
+.form label{display:flex;flex-direction:column;gap:4px}
+.banner{padding:10px 16px;color:var(--amber)}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:28px 16px}
+.reactor{position:relative;width:200px;height:200px;background:none;border:0;cursor:pointer;border-radius:50%}
+.ring,.core{position:absolute;border-radius:50%}
+.r1{inset:0;border:2px dashed var(--line);animation:spin 18s linear infinite}
+.r2{inset:18px;border:3px solid transparent;border-top-color:var(--cyan);border-bottom-color:var(--cyan);animation:spin 5s linear infinite reverse}
+.r3{inset:38px;border:6px dotted rgba(56,232,255,.5);animation:spin 10s linear infinite}
+.core{inset:66px;background:radial-gradient(circle,#fff,var(--cyan) 40%,transparent 72%);animation:pulse 3s ease-in-out infinite}
+body[data-voice=active] .core{background:radial-gradient(circle,#fff,var(--amber) 40%,transparent 72%);animation-duration:.8s}
+body[data-voice=speaking] .core{animation-duration:.45s}
+body[data-voice=off] .core{opacity:.45}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{transform:scale(1.2)}}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.stat{padding:14px;text-align:center}.stat b{display:block;font-size:1.8rem;color:var(--cyan)}
+.list{list-style:none;display:flex;flex-direction:column;gap:8px}
+.list li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.2);overflow-wrap:anywhere}
+.list li .grow{flex:1;min-width:0}
+.cards li{flex-direction:column;align-items:stretch;white-space:pre-wrap}
+.done .grow{text-decoration:line-through;color:var(--muted)}
+.pri{font-size:.75rem;text-transform:uppercase;border:1px solid;border-radius:6px;padding:0 6px}
+.pri.high{color:var(--red)}.pri.medium{color:var(--amber)}.pri.low{color:var(--cyan)}
+#history,#convList{max-height:340px;overflow:auto}
+#history li,#convList li{flex-direction:column;align-items:flex-start;gap:2px}
+pre{max-height:320px;overflow:auto;font-size:.8rem;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.toast{position:fixed;right:16px;bottom:16px;padding:12px 18px;max-width:360px;opacity:0;pointer-events:none;transition:.3s}
+.toast.show{opacity:1}
+@media (max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr);padding:10px 10px 88px}
+  .sidebar{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;z-index:10;padding:6px;border-radius:16px 16px 0 0;background:rgba(5,15,28,.94)}
+  .brand,.sync{display:none}
+  nav{flex-direction:row;justify-content:space-between}
+  nav button{flex-direction:column;gap:0;padding:4px;font-size:.75rem;flex:1}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .panel.row{flex-direction:column;align-items:stretch}.panel.row>*{width:100%}
+  .toast{left:10px;right:10px;bottom:84px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="hud-bg" aria-hidden="true"><div class="grid"></div><div class="scan"></div></div>
+
+<div class="app">
+  <aside class="sidebar glass">
+    <div class="brand">MARS<span>JARVIS</span></div>
+    <nav id="nav">
+      <button data-view="home" class="active"><i>◉</i>Home</button>
+      <button data-view="memory"><i>⬢</i>Memory</button>
+      <button data-view="notes"><i>▤</i>Notes</button>
+      <button data-view="tasks"><i>☑</i>Tasks</button>
+      <button data-view="voice"><i>◌</i>Voice</button>
+      <button data-view="settings"><i>⚙</i>Settings</button>
+    </nav>
+    <div class="sync" id="sync">Offline</div>
+  </aside>
+
+  <main>
+    <header class="topbar glass">
+      <div><h1 id="title">Home</h1><div id="clock" class="muted"></div></div>
+      <div class="top-actions">
+        <span id="voiceChip" class="chip">Mic off</span>
+        <span id="user" class="muted"></span>
+        <button id="signIn" class="btn primary">Sign in with Google</button>
+        <button id="signOut" class="btn" hidden>Sign out</button>
+      </div>
+    </header>
+
+    <div id="banner" class="banner glass" hidden></div>
+
+    <section id="view-home" class="view active">
+      <div class="hero glass">
+        <button class="reactor" id="reactor" aria-label="Toggle continuous listening">
+          <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span><span class="core"></span>
+        </button>
+        <h2 id="greeting">Systems ready.</h2>
+        <p id="reply" class="muted">Tap the core to start listening, then say “Jarvis, help”.</p>
+      </div>
+      <div class="stats">
+        <div class="glass stat"><b id="sNotes">0</b><span>Notes</span></div>
+        <div class="glass stat"><b id="sOpen">0</b><span>Open tasks</span></div>
+        <div class="glass stat"><b id="sHigh">0</b><span>High priority</span></div>
+        <div class="glass stat"><b id="sConv">0</b><span>Commands</span></div>
+      </div>
+      <button id="demo" class="btn">Try demo mode (nothing is saved)</button>
+    </section>
+
+    <section id="view-memory" class="view">
+      <div class="row">
+        <button id="memReload" class="btn">Reload from Drive</button>
+        <button id="memExport" class="btn">Download copy</button>
+      </div>
+      <div class="glass panel"><h3>Conversations</h3><ul id="convList" class="list"></ul>
+        <button id="clearConv" class="btn danger">Clear history</button></div>
+      <div class="glass panel"><h3>jarvis_data.json</h3><pre id="raw"></pre></div>
+    </section>
+
+    <section id="view-notes" class="view">
+      <form id="noteForm" class="glass panel">
+        <input id="noteTitle" placeholder="Title" maxlength="120">
+        <textarea id="noteBody" placeholder="Write a note…" rows="4"></textarea>
+        <div class="row"><button class="btn primary" id="noteSave">Add note</button>
+          <button type="button" class="btn" id="noteCancel" hidden>Cancel edit</button></div>
+      </form>
+      <input id="noteSearch" type="search" placeholder="Search notes">
+      <ul id="noteList" class="list cards"></ul>
+    </section>
+
+    <section id="view-tasks" class="view">
+      <form id="taskForm" class="glass panel row">
+        <input id="taskText" placeholder="New task" required>
+        <select id="taskPriority" aria-label="Priority"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select>
+        <button class="btn primary">Add task</button>
+      </form>
+      <ul id="taskList" class="list"></ul>
+    </section>
+
+    <section id="view-voice" class="view">
+      <div class="glass panel">
+        <div class="row">
+          <button id="listen" class="btn primary">Start listening</button>
+          <button id="ptt" class="btn ptt">Hold to talk</button>
+          <button id="micMute" class="btn">Mute mic</button>
+          <button id="spkMute" class="btn">Mute voice</button>
+        </div>
+        <p id="heard" class="muted">Heard: —</p>
+        <form id="cmdForm" class="row"><input id="cmdInput" placeholder="Or type a command, e.g. add task call mom"><button class="btn">Run</button></form>
+      </div>
+      <div class="glass panel"><h3>Command history</h3><ul id="history" class="list"></ul></div>
+    </section>
+
+    <section id="view-settings" class="view">
+      <div class="glass panel form">
+        <label>What Jarvis calls you<input id="setName" maxlength="40"></label>
+        <label>Voice<select id="setVoice"></select></label>
+        <label>Speech speed <input id="setRate" type="range" min="0.7" max="1.4" step="0.1"></label>
+        <label>Recognition language<select id="setLang"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="en-IN">English (India)</option></select></label>
+        <button id="setSave" class="btn primary">Save settings</button>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="toast" class="toast glass" role="status" aria-live="polite"></div>
+
+<script>
+/* Paste your OAuth "Web application" Client ID here (see README.md).
+   A Client ID is public by design. Never put a client SECRET in this app. */
+window.MJ = window.MJ || {};
+MJ.config = {
+  CLIENT_ID: 'PASTE_YOUR_CLIENT_ID.apps.googleusercontent.com',
+  SCOPES: 'openid email profile https://www.googleapis.com/auth/drive.file',
+  FILE_NAME: 'jarvis_data.json'
+};
+</script>
+<script>
+/* Google sign-in + Drive authorization (Google Identity Services). Token lives in memory only. */
+MJ.auth = (() => {
+  let client, token = null, expires = 0, pending = null;
+
+  function init() {
+    if (client) return;
+    if (!window.google?.accounts?.oauth2) throw new Error('Google sign-in script has not loaded yet.');
+    if (MJ.config.CLIENT_ID.startsWith('PASTE_')) throw new Error('Add your Client ID in js/config.js first.');
+    client = google.accounts.oauth2.initTokenClient({
+      client_id: MJ.config.CLIENT_ID,
+      scope: MJ.config.SCOPES,
+      callback: r => {
+        const p = pending; pending = null;
+        if (r.error) return p?.reject(new Error(r.error_description || r.error));
+        if (!google.accounts.oauth2.hasGrantedAllScopes(r, 'https://www.googleapis.com/auth/drive.file'))
+          return p?.reject(new Error('Drive access was not granted. Sign in again and tick the Drive box.'));
+        token = r.access_token;
+        expires = Date.now() + (r.expires_in - 60) * 1000;
+        p?.resolve(token);
+      },
+      error_callback: e => {
+        const p = pending; pending = null;
+        p?.reject(new Error(e.type === 'popup_failed_to_open' ? 'Popup blocked. Press Sign in again.' : 'Sign-in was cancelled.'));
+      }
+    });
+  }
+
+  function signIn() {
+    init();
+    return new Promise((resolve, reject) => {
+      pending = { resolve, reject };
+      client.requestAccessToken();
+    });
+  }
+
+  const getToken = () => (token && Date.now() < expires ? token : null);
+
+  async function profile() {
+    const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + getToken() } });
+    return r.ok ? r.json() : {};
+  }
+
+  function signOut() {
+    if (token) google.accounts.oauth2.revoke(token, () => {});
+    token = null; expires = 0;
+  }
+
+  return { signIn, signOut, getToken, profile, expire: () => { expires = 0; } };
+})();
+</script>
+<script>
+/* Minimal Google Drive v3 REST wrapper for one JSON file. */
+MJ.drive = (() => {
+  const API = 'https://www.googleapis.com/drive/v3/files';
+  const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
+  let fileId = null;
+
+  async function call(url, opts = {}) {
+    const token = MJ.auth.getToken();
+    if (!token) throw new Error('Session expired. Press Sign in again.');
+    const r = await fetch(url, { ...opts, cache: 'no-store', headers: { ...opts.headers, Authorization: 'Bearer ' + token } });
+    if (r.status === 401) { MJ.auth.expire(); throw new Error('Session expired. Press Sign in again.'); }
+    if (!r.ok) {
+      const body = await r.json().catch(() => ({}));
+      throw new Error('Drive error ' + r.status + ': ' + (body.error?.message || r.statusText));
+    }
+    return r;
+  }
+
+  /* Finds jarvis_data.json, creating it with `initial` if missing. */
+  async function open(initial) {
+    const q = encodeURIComponent(`name='${MJ.config.FILE_NAME}' and trashed=false`);
+    const list = await (await call(`${API}?q=${q}&orderBy=createdTime&fields=files(id)`)).json();
+    if (list.files.length) { fileId = list.files[0].id; return; }
+    const boundary = 'mj' + Date.now();
+    const meta = { name: MJ.config.FILE_NAME, mimeType: 'application/json' };
+    const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n` +
+      `--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(initial, null, 2)}\r\n--${boundary}--`;
+    const made = await (await call(`${UPLOAD}?uploadType=multipart&fields=id`, {
+      method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary }, body
+    })).json();
+    fileId = made.id;
+  }
+
+  const read = async () => (await call(`${API}/${fileId}?alt=media`)).text();
+  const write = data => call(`${UPLOAD}/${fileId}?uploadType=media`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data, null, 2)
+  });
+
+  return { open, read, write, reset: () => { fileId = null; } };
+})();
+</script>
+<script>
+/* Memory system. Every change re-reads the Drive file, applies the change, then writes it back,
+   one at a time. Local state only updates after Drive confirms the write. */
+MJ.memory = (() => {
+  const LISTS = ['notes', 'tasks', 'research', 'conversations'];
+  const blank = () => ({ notes: [], tasks: [], research: [], settings: {}, conversations: [] });
+  let data = blank(), mode = null, queue = Promise.resolve(), listeners = [], session = 0;
+
+  function parse(text) {
+    let d;
+    try { d = JSON.parse(text); } catch { throw new Error('jarvis_data.json is not valid JSON. It was left untouched.'); }
+    if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('jarvis_data.json has an unexpected shape. It was left untouched.');
+    const out = { ...blank(), ...d };
+    if (LISTS.some(k => !Array.isArray(out[k]))) throw new Error('jarvis_data.json has an unexpected shape. It was left untouched.');
+    return out;
+  }
+  const emit = () => listeners.forEach(f => f(data, mode));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  function enqueue(job) {
+    const run = queue.then(job);
+    queue = run.catch(() => {});
+    return run;
+  }
+
+  async function connect() {
+    await MJ.drive.open(blank());
+    data = parse(await MJ.drive.read());
+    mode = 'drive'; session++; emit();
+  }
+  function demo() { data = blank(); mode = 'demo'; session++; emit(); }
+  function disconnect() { data = blank(); mode = null; session++; MJ.drive.reset(); emit(); }
+
+  const loadMemory = () => enqueue(async () => {
+    if (mode === 'drive') data = parse(await MJ.drive.read());
+    emit(); return data;
+  });
+
+  function change(fn) {
+    const mine = session;
+    return enqueue(async () => {
+      if (!mode || mine !== session) throw new Error('Please sign in first.');
+      const next = mode === 'drive' ? parse(await MJ.drive.read()) : structuredClone(data);
+      const result = fn(next);
+      if (mode === 'drive') await MJ.drive.write(next);
+      data = next; emit();
+      return result;
+    });
+  }
+
+  const find = (d, list, id) => {
+    const item = d[list].find(x => x.id === id);
+    if (!item) throw new Error('That item no longer exists.');
+    return item;
+  };
+  const saveMemory = (list, item) => change(d => {
+    const rec = { id: uid(), createdAt: new Date().toISOString(), ...item };
+    d[list].push(rec);
+    if (list === 'conversations') d[list] = d[list].slice(-200);
+    return rec;
+  });
+  const editMemory = (list, id, patch) => change(d => Object.assign(find(d, list, id), patch, { updatedAt: new Date().toISOString() }));
+  const deleteMemory = (list, id) => change(d => { find(d, list, id); d[list] = d[list].filter(x => x.id !== id); });
+  const saveSettings = patch => change(d => Object.assign(d.settings, patch));
+  const clearList = list => change(d => { d[list] = []; });
+
+  return {
+    connect, demo, disconnect, loadMemory, saveMemory, editMemory, deleteMemory, saveSettings, clearList,
+    get data() { return data; }, get mode() { return mode; },
+    onChange: f => listeners.push(f)
+  };
+})();
+</script>
+<script>
+/* Web Speech API: continuous wake-word listening, push to talk, mute, spoken replies. */
+MJ.voice = (() => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const synth = window.speechSynthesis;
+  const WAKE = /\b(?:jarvis|jarvus|jervis|javis|javes)\b[\s,.:!?-]*/i;
+  let rec = null, running = false, continuous = false, micMuted = false, spkMuted = false,
+    speaking = false, ptt = false, releasing = false, buffer = [], interim = '',
+    awaitUntil = 0, restartTimer, speakTimer;
+  const h = { command() {}, heard() {}, state() {}, error() {} };
+
+  const state = () => h.state({
+    continuous, micMuted, spkMuted,
+    mode: speaking ? 'speaking' : (ptt || Date.now() < awaitUntil) ? 'active' : (continuous && !micMuted) ? 'listening' : 'off'
+  });
+
+  function build() {
+    rec = new SR();
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.onresult = e => {
+      interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const text = e.results[i][0].transcript.trim();
+        if (!e.results[i].isFinal) { interim += text + ' '; continue; }
+        if (ptt || releasing) buffer.push(text); else handleFinal(text);
+      }
+      h.heard(interim || buffer.join(' ') || e.results[e.results.length - 1][0].transcript);
+    };
+    rec.onerror = e => {
+      if (e.error === 'no-speech' || e.error === 'aborted') return;
+      if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) { continuous = false; ptt = releasing = false; }
+      h.error(e.error === 'network' ? 'Speech service unreachable. Check your connection.' : 'Microphone problem: ' + e.error);
+    };
+    rec.onend = () => {
+      running = false;
+      if (releasing) {
+        releasing = false;
+        const said = (buffer.join(' ') + ' ' + interim).trim().replace(WAKE, '');
+        buffer = []; interim = '';
+        if (said) h.command(said);
+      }
+      // Browsers end sessions on their own; restart while we should still be listening.
+      clearTimeout(restartTimer);
+      restartTimer = setTimeout(sync, 300);
+      state();
+    };
+  }
+
+  function handleFinal(text) {
+    const m = text.match(WAKE);
+    if (m) {
+      const rest = text.slice(m.index + m[0].length).trim();
+      if (rest) { awaitUntil = 0; h.command(rest); }
+      else speak('Yes?');
+    } else if (Date.now() < awaitUntil) { awaitUntil = 0; h.command(text); }
+    state();
+  }
+
+  const wanted = () => !micMuted && !speaking && (continuous || ptt);
+  function sync() {
+    if (!SR || !wanted() || running) return;
+    if (!rec) build();
+    rec.lang = MJ.memory.data.settings.lang || 'en-US';
+    try { rec.start(); running = true; } catch { /* still stopping; onend retries */ }
+  }
+  const abort = () => { if (rec && running) rec.abort(); };
+  const supported = () => { if (!SR) h.error('This browser has no speech recognition. Use Chrome or Edge, or type commands.'); return !!SR; };
+
+  function setContinuous(on) {
+    if (!supported()) return;
+    continuous = on; if (on) micMuted = false;
+    on ? sync() : abort();
+    state();
+  }
+  function setMicMuted(on) {
+    micMuted = on;
+    if (on) { ptt = releasing = false; buffer = []; awaitUntil = 0; abort(); } else sync();
+    state();
+  }
+  function startPTT() {
+    if (ptt || !supported()) return;
+    if (micMuted) return h.error('Mic is muted.');
+    stopSpeaking();
+    ptt = true; releasing = false; buffer = []; interim = '';
+    sync(); state();
+  }
+  function stopPTT() {
+    if (!ptt) return;
+    ptt = false; releasing = true;
+    if (running) rec.stop(); else releasing = false;
+    state();
+  }
+  function doneSpeaking() {
+    clearTimeout(speakTimer);
+    speaking = false;
+    if (awaitUntil > Date.now()) expectReply();
+    setTimeout(sync, 250); state();
+  }
+  function stopSpeaking() { if (synth) synth.cancel(); if (speaking) doneSpeaking(); }
+  let replyTimer;
+  function expectReply() {   // accept the next sentence without the wake word
+    awaitUntil = Date.now() + 8000;
+    clearTimeout(replyTimer); replyTimer = setTimeout(state, 8100);
+  }
+  function speak(text) {
+    if (/\?$|yes or no\.$/.test(text)) { expectReply(); state(); }
+    if (spkMuted || !synth) return;
+    synth.cancel(); clearTimeout(speakTimer);
+    const u = new SpeechSynthesisUtterance(text);
+    const s = MJ.memory.data.settings;
+    u.voice = synth.getVoices().find(v => v.name === s.voice) || null;
+    u.rate = Number(s.rate) || 1;
+    u.onend = u.onerror = () => { if (u === current) doneSpeaking(); };
+    current = u;
+    speaking = true; abort();   // don't let Jarvis hear himself
+    synth.speak(u);
+    speakTimer = setTimeout(doneSpeaking, 3000 + text.length * 120); // some browsers never fire onend
+    state();
+  }
+  let current = null;
+  function setSpkMuted(on) { spkMuted = on; if (on) stopSpeaking(); state(); }
+
+  return { on: (k, f) => { h[k] = f; }, speak, setContinuous, setMicMuted, setSpkMuted, startPTT, stopPTT,
+    voices: () => synth ? synth.getVoices() : [],
+    get continuous() { return continuous; }, get micMuted() { return micMuted; }, get spkMuted() { return spkMuted; } };
+})();
+</script>
+<script>
+/* Turns a spoken or typed sentence into an action and returns Jarvis's reply.
+   Future intelligence modules can add their own: MJ.commands.register(regex, handler). */
+MJ.commands = (() => {
+  const routes = [];
+  let confirm = null;
+  const register = (re, fn) => routes.push([re, fn]);
+  const mem = () => MJ.memory;
+  const saved = what => mem().mode === 'demo' ? `${what} for this demo session only.` : `${what}.`;
+  const need = () => { if (!mem().mode) throw new Error('Please sign in first.'); };
+  const norm = s => s.toLowerCase().replace(/[^\p{L}\p{N}\p{M} ]/gu, '').replace(/\s+/g, ' ').trim();
+
+  function match(list, query, label) {
+    need();
+    const q = norm(query);
+    const all = mem().data[list];
+    let hits = all.filter(x => norm(label(x)) === q);
+    if (!hits.length) hits = all.filter(x => norm(label(x)).includes(q));
+    if (!q || !hits.length) throw new Error(`I couldn't find anything matching "${query}".`);
+    if (hits.length > 1) throw new Error(`${hits.length} items match "${query}". Please be more specific.`);
+    return hits[0];
+  }
+  const noteText = n => `${n.title} ${n.body}`;
+  const askDelete = (list, item, name) => {
+    confirm = { run: () => mem().deleteMemory(list, item.id), until: Date.now() + 30000 };
+    return `Delete "${name}"? Say yes or no.`;
+  };
+  const go = v => MJ.ui?.show(v);
+  const pri = p => ({ urgent: 'high', normal: 'medium' })[p.toLowerCase()] || p.toLowerCase();
+  const P = '(high|medium|low|urgent|normal)';
+
+  register(/^(?:help|what can you do)$/, () => 'Try: add note, show notes, search notes, delete note, add task, complete task, show tasks, or open settings.');
+  register(/^(?:what(?:'s| is) the )?time(?: is it)?$|^what time is it$/, () => 'It is ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.');
+  register(/^(?:what(?:'s| is) )?(?:the |today's )?date$/, () => 'Today is ' + new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }) + '.');
+  register(/^(?:open|go to|show)(?: the)? (home|memory|tasks?|notes?|voice(?: console)?|settings)$/, m => {
+    const view = m[1].startsWith('task') ? 'tasks' : m[1].startsWith('note') ? 'notes' : m[1].startsWith('voice') ? 'voice' : m[1];
+    go(view);
+    if (/^show/.test(m[0]) && view === 'tasks') return listTasks();
+    if (/^show/.test(m[0]) && view === 'notes') return listNotes();
+    return `Opening ${view}.`;
+  });
+
+  function listNotes() {
+    need(); go('notes');
+    const n = mem().data.notes;
+    return n.length ? `You have ${n.length} note${n.length > 1 ? 's' : ''}. ${n.slice(-3).reverse().map(x => x.title).join('; ')}.` : 'You have no notes yet.';
+  }
+  function listTasks() {
+    need(); go('tasks');
+    const rank = { high: 0, medium: 1, low: 2 };
+    const t = mem().data.tasks.filter(x => !x.done).sort((a, b) => rank[a.priority] - rank[b.priority]);
+    return t.length ? `${t.length} open task${t.length > 1 ? 's' : ''}. ${t.slice(0, 5).map(x => x.text).join('; ')}.` : 'No open tasks.';
+  }
+  register(/^(?:show|list|read)(?: me)?(?: all)?(?: my| the)? notes?$/, listNotes);
+  register(/^(?:show|list|read)(?: me)?(?: all)?(?: my| the)? tasks?$/, listTasks);
+
+  register(/^(?:(?:add|at|save|take|create|make)(?: a| the| new| a new)? note|new note|note that)\b[\s,:]*(.*)$/, async m => {
+    const body = m[1].trim();
+    if (!body) return 'What should the note say? Say: add note, followed by the text.';
+    await mem().saveMemory('notes', { title: body.split(/\s+/).slice(0, 6).join(' '), body });
+    return saved('I have saved your note');
+  });
+  register(/^(?:search|find)(?: my| the)? notes?(?: for| about)? (.+)$|^show(?: my| the)? notes? (?:about |for )?(.+)$/, m => {
+    need();
+    const q = m[1] || m[2];
+    const hits = mem().data.notes.filter(n => norm(noteText(n)).includes(norm(q)));
+    go('notes'); MJ.ui?.search(q);
+    return hits.length ? `Found ${hits.length}. ${hits[0].body}` : `No notes mention ${q}.`;
+  });
+  register(/^(?:delete|remove)(?: the| my)? note(?: about)? (.+)$/, m => {
+    const n = match('notes', m[1], noteText);
+    return askDelete('notes', n, n.title);
+  });
+  register(/^(?:edit|update|change)(?: the| my)? note(?: about)? (.+?) to (.+)$/, async m => {
+    const n = match('notes', m[1], noteText);
+    await mem().editMemory('notes', n.id, { body: m[2], title: m[2].split(/\s+/).slice(0, 6).join(' ') });
+    return saved('Note updated');
+  });
+
+  register(new RegExp(`^(?:set|change|make)(?: the)?(?: priority of)?(?: task)? (.+?)(?: priority)? (?:to )?${P}(?: priority)?$`, 'i'), async m => {
+    const t = match('tasks', m[1], x => x.text);
+    await mem().editMemory('tasks', t.id, { priority: pri(m[2]) });
+    return saved(`Priority set to ${pri(m[2])}`);
+  });
+  register(new RegExp(`^(?:add|at|create|new)(?: a| an)?(?: new)?(?: ${P}(?: priority)?)? task\\b[\\s,:]*(.*)$`, 'i'), async m => {
+    let text = m[2].trim(), priority = m[1];
+    const tail = text.match(new RegExp(`\\s+(?:(?:with )?${P} priority|(?:with )?priority ${P})$`, 'i'));
+    if (tail) { priority = tail[1] || tail[2]; text = text.slice(0, tail.index); }
+    if (!text) return 'What is the task? Say: add task, followed by the task.';
+    await mem().saveMemory('tasks', { text, priority: pri(priority || 'medium'), done: false });
+    return saved('Task added');
+  });
+  register(/^(?:complete|finish|check off)(?: the| my)? task (.+)$|^mark(?: the)? task (.+?) (?:as )?(?:done|complete)$/, async m => {
+    const t = match('tasks', m[1] || m[2], x => x.text);
+    await mem().editMemory('tasks', t.id, { done: true });
+    return saved(`Completed ${t.text}`);
+  });
+  register(/^(?:delete|remove)(?: the| my)? task (.+)$/, m => {
+    const t = match('tasks', m[1], x => x.text);
+    return askDelete('tasks', t, t.text);
+  });
+
+  async function reply(input) {
+    const text = input.trim().replace(/^(?:hey |ok )?(?:jarvis|javes|javis)\b[\s,]*/i, '').replace(/^please\s+/i, '').replace(/[.?!]+$/, '')
+      // Common mishearings of "add note" / "add task"
+      .replace(/^(?:add|at|and|ad|had|i did|i'd|save|new) (?:a )?(?:note|not|node|nod|knot)\b/i, 'add note')
+      .replace(/^(?:and|at|ad|had|i did|i'd) (?:a )?(?:task|tusk|desk)\b/i, 'add task');
+    if (confirm) {
+      const c = confirm; confirm = null;
+      if (Date.now() < c.until && /^(yes|yeah|confirm|do it)$/i.test(text)) { await c.run(); return saved('Deleted'); }
+      if (/^(no|nope|cancel)$/i.test(text)) return 'Cancelled.';
+    }
+    for (const [re, fn] of routes) {
+      const m = text.match(re.flags.includes('i') ? re : new RegExp(re.source, re.flags + 'i'));
+      if (m) { m[0] = m[0].toLowerCase(); if (m[1] && /^(home|memory|tasks?|notes?|voice.*|settings)$/i.test(m[1])) m[1] = m[1].toLowerCase(); return fn(m); }
+    }
+    return `I don't know how to do that yet. Say "help" for commands.`;
+  }
+
+  async function run(input) {
+    try { return await reply(input); }
+    catch (e) { return e.message; }
+  }
+  return { run, register };
+})();
+</script>
+<script>
+/* UI wiring. All user content is inserted with textContent, never innerHTML. */
+(() => {
+  const $ = id => document.getElementById(id);
+  const { memory, voice, auth, commands } = MJ;
+  const history = [];
+  let editing = null, toastTimer, userName = '';
+
+  function el(tag, props = {}, ...kids) {
+    const n = Object.assign(document.createElement(tag), props);
+    n.append(...kids);
+    return n;
+  }
+  const button = (label, fn, cls = '') => el('button', { type: 'button', className: 'btn small ' + cls, textContent: label, onclick: fn });
+  function toast(msg) {
+    $('toast').textContent = msg; $('toast').classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), 4000);
+  }
+  async function attempt(fn) { try { await fn(); return true; } catch (e) { toast(e.message); return false; } }
+
+  function show(view) {
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
+    document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+    $('title').textContent = view === 'voice' ? 'Voice console' : view;
+  }
+
+  function fill(list, items, empty) { list.replaceChildren(...(items.length ? items : [el('li', { className: 'muted', textContent: empty })])); }
+
+  function renderNotes() {
+    const q = $('noteSearch').value.toLowerCase();
+    const notes = memory.data.notes.filter(n => (n.title + ' ' + n.body).toLowerCase().includes(q)).reverse();
+    fill($('noteList'), notes.map(n => el('li', {},
+      el('strong', { textContent: n.title }),
+      el('div', { textContent: n.body }),
+      el('div', { className: 'row' },
+        el('small', { className: 'muted', textContent: new Date(n.updatedAt || n.createdAt).toLocaleString() }),
+        button('Edit', () => { editing = n.id; $('noteTitle').value = n.title; $('noteBody').value = n.body; $('noteSave').textContent = 'Save changes'; $('noteCancel').hidden = false; $('noteTitle').focus(); }),
+        button('Delete', () => window.confirm(`Delete "${n.title}"?`) && attempt(() => memory.deleteMemory('notes', n.id)), 'danger')))),
+      q ? 'No matching notes.' : 'No notes yet.');
+  }
+
+  function renderTasks() {
+    const rank = { high: 0, medium: 1, low: 2 };
+    const tasks = [...memory.data.tasks].sort((a, b) => a.done - b.done || rank[a.priority] - rank[b.priority]);
+    fill($('taskList'), tasks.map(t => {
+      const pick = el('select', { ariaLabel: 'Priority', style: 'width:auto' }, ...['high', 'medium', 'low'].map(p => el('option', { value: p, textContent: p })));
+      pick.value = t.priority;
+      pick.onchange = () => attempt(() => memory.editMemory('tasks', t.id, { priority: pick.value }));
+      return el('li', { className: t.done ? 'done' : '' },
+        el('input', { type: 'checkbox', checked: t.done, ariaLabel: 'Complete ' + t.text, style: 'width:20px;height:20px',
+          onchange: e => attempt(() => memory.editMemory('tasks', t.id, { done: e.target.checked })) }),
+        el('span', { className: 'grow', textContent: t.text }),
+        el('span', { className: 'pri ' + t.priority, textContent: t.priority }),
+        pick, button('✕', () => window.confirm(`Delete "${t.text}"?`) && attempt(() => memory.deleteMemory('tasks', t.id)), 'danger'));
+    }), 'No tasks yet.');
+  }
+
+  const turn = c => el('li', {}, el('span', { textContent: '› ' + c.command }), el('span', { className: 'muted', textContent: c.reply }));
+
+  function render() {
+    const d = memory.data, mode = memory.mode;
+    $('sNotes').textContent = d.notes.length;
+    $('sOpen').textContent = d.tasks.filter(t => !t.done).length;
+    $('sHigh').textContent = d.tasks.filter(t => !t.done && t.priority === 'high').length;
+    $('sConv').textContent = d.conversations.length;
+    $('sync').textContent = mode === 'drive' ? '● Drive synced' : mode === 'demo' ? '○ Demo mode' : 'Offline';
+    $('banner').hidden = mode !== 'demo';
+    $('banner').textContent = 'Demo mode: everything disappears when you close or reload the page.';
+    $('demo').hidden = !!mode;
+    $('greeting').textContent = mode ? `Welcome${d.settings.name || userName ? ', ' + (d.settings.name || userName) : ''}.` : 'Systems ready.';
+    renderNotes(); renderTasks();
+    fill($('convList'), d.conversations.slice().reverse().map(c => {
+      const li = turn(c);
+      li.append(button('Delete', () => attempt(() => memory.deleteMemory('conversations', c.id)), 'danger'));
+      return li;
+    }), 'No conversations yet.');
+    $('raw').textContent = JSON.stringify(d, null, 2);
+  }
+
+  function renderSettings() {
+    const s = memory.data.settings;
+    $('setName').value = s.name || '';
+    $('setRate').value = s.rate || 1;
+    $('setLang').value = s.lang || 'en-US';
+    $('setVoice').replaceChildren(el('option', { value: '', textContent: 'System default' }),
+      ...voice.voices().map(v => el('option', { value: v.name, textContent: `${v.name} (${v.lang})` })));
+    $('setVoice').value = s.voice || '';
+  }
+
+  let chain = Promise.resolve();
+  function execute(command) {
+    chain = chain.then(async () => {
+      $('heard').textContent = 'Heard: ' + command;
+      const answer = await commands.run(command);
+      $('reply').textContent = answer;
+      history.unshift({ command, reply: answer });
+      history.splice(50);
+      fill($('history'), history.map(turn), '');
+      voice.speak(answer);
+      if (memory.mode) await attempt(() => memory.saveMemory('conversations', { command, reply: answer }));
+    });
+  }
+
+  MJ.ui = { show, search: q => { $('noteSearch').value = q; renderNotes(); } };
+  memory.onChange(render);
+
+  voice.on('command', execute);
+  voice.on('heard', t => { $('heard').textContent = 'Heard: ' + t; });
+  voice.on('error', toast);
+  voice.on('state', s => {
+    document.body.dataset.voice = s.mode;
+    const chip = $('voiceChip');
+    chip.textContent = s.micMuted ? 'Mic muted' : { off: 'Mic off', listening: 'Say “Jarvis”', active: 'Listening…', speaking: 'Speaking' }[s.mode];
+    chip.className = 'chip ' + (s.micMuted ? 'muted-mic' : s.mode === 'active' ? 'active' : s.mode === 'off' ? '' : 'on');
+    $('listen').textContent = s.continuous ? 'Stop listening' : 'Start listening';
+    $('micMute').textContent = s.micMuted ? 'Unmute mic' : 'Mute mic';
+    $('spkMute').textContent = s.spkMuted ? 'Unmute voice' : 'Mute voice';
+  });
+  document.body.dataset.voice = 'off';
+
+  document.querySelectorAll('#nav button').forEach(b => { b.onclick = () => { show(b.dataset.view); if (b.dataset.view === 'settings') renderSettings(); }; });
+  $('reactor').onclick = $('listen').onclick = () => voice.setContinuous(!voice.continuous || voice.micMuted);
+  $('micMute').onclick = () => voice.setMicMuted(!voice.micMuted);
+  $('spkMute').onclick = () => voice.setSpkMuted(!voice.spkMuted);
+
+  const ptt = $('ptt');
+  const press = on => { ptt.classList.toggle('pressed', on); on ? voice.startPTT() : voice.stopPTT(); };
+  ptt.addEventListener('pointerdown', e => { ptt.setPointerCapture(e.pointerId); press(true); });
+  ['pointerup', 'pointercancel', 'blur'].forEach(n => ptt.addEventListener(n, () => press(false)));
+  ptt.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); press(true); } });
+  ptt.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') press(false); });
+  ptt.addEventListener('contextmenu', e => e.preventDefault());
+
+  $('cmdForm').onsubmit = e => { e.preventDefault(); const v = $('cmdInput').value.trim(); if (v) execute(v); $('cmdInput').value = ''; };
+
+  const resetNote = () => { editing = null; $('noteForm').reset(); $('noteSave').textContent = 'Add note'; $('noteCancel').hidden = true; };
+  $('noteCancel').onclick = resetNote;
+  $('noteSearch').oninput = renderNotes;
+  $('noteForm').onsubmit = async e => {
+    e.preventDefault();
+    const body = $('noteBody').value.trim();
+    const title = $('noteTitle').value.trim() || body.split(/\s+/).slice(0, 6).join(' ');
+    if (!title) return toast('Write something first.');
+    $('noteSave').disabled = true;
+    if (await attempt(() => editing ? memory.editMemory('notes', editing, { title, body }) : memory.saveMemory('notes', { title, body }))) resetNote();
+    $('noteSave').disabled = false;
+  };
+  $('taskForm').onsubmit = async e => {
+    e.preventDefault();
+    const text = $('taskText').value.trim();
+    if (text && await attempt(() => memory.saveMemory('tasks', { text, priority: $('taskPriority').value, done: false }))) $('taskText').value = '';
+  };
+  $('setSave').onclick = async () => {
+    if (await attempt(() => memory.saveSettings({ name: $('setName').value.trim(), voice: $('setVoice').value, rate: Number($('setRate').value), lang: $('setLang').value })))
+      toast('Settings saved.');
+  };
+  $('memReload').onclick = () => attempt(async () => { await memory.loadMemory(); toast('Memory reloaded.'); });
+  $('clearConv').onclick = () => window.confirm('Clear all conversation history?') && attempt(() => memory.clearList('conversations'));
+  $('memExport').onclick = () => {
+    const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(memory.data, null, 2)], { type: 'application/json' })), download: 'jarvis_data.json' });
+    a.click(); URL.revokeObjectURL(a.href);
+  };
+
+  function signedIn(on) { $('signIn').hidden = on; $('signOut').hidden = !on; }
+  $('signIn').onclick = () => attempt(async () => {
+    await auth.signIn();
+    const p = await auth.profile();
+    userName = p.given_name || '';
+    await memory.connect();
+    $('user').textContent = p.email || '';
+    signedIn(true); renderSettings(); toast('Connected to Google Drive.');
+  });
+  $('signOut').onclick = () => {
+    voice.setContinuous(false); auth.signOut(); memory.disconnect();
+    history.length = 0; $('history').replaceChildren(); resetNote();
+    $('user').textContent = ''; userName = ''; signedIn(false);
+  };
+  // If the hour-long token expires, offer sign-in again.
+  setInterval(() => { if (memory.mode === 'drive' && !auth.getToken()) $('signIn').hidden = false; }, 5000);
+  $('demo').onclick = () => { memory.demo(); renderSettings(); };
+
+  if (window.speechSynthesis) speechSynthesis.onvoiceschanged = renderSettings;
+  const tick = () => { $('clock').textContent = new Date().toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+  tick(); setInterval(tick, 1000);
+  render(); renderSettings();
+})();
+</script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+</body>
+</html>
