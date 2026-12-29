@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MARS JARVIS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="hud-bg" aria-hidden="true"><div class="grid"></div><div class="scan"></div></div>
+
+<div class="app">
+  <aside class="sidebar glass">
+    <div class="brand">MARS<span>JARVIS</span></div>
+    <nav id="nav">
+      <button data-view="home" class="active"><i>◉</i>Home</button>
+      <button data-view="memory"><i>⬢</i>Memory</button>
+      <button data-view="notes"><i>▤</i>Notes</button>
+      <button data-view="tasks"><i>☑</i>Tasks</button>
+      <button data-view="voice"><i>◌</i>Voice</button>
+      <button data-view="settings"><i>⚙</i>Settings</button>
+    </nav>
+    <div class="sync" id="sync">Offline</div>
+  </aside>
+
+  <main>
+    <header class="topbar glass">
+      <div><h1 id="title">Home</h1><div id="clock" class="muted"></div></div>
+      <div class="top-actions">
+        <span id="voiceChip" class="chip">Mic off</span>
+        <span id="user" class="muted"></span>
+        <button id="signIn" class="btn primary">Sign in with Google</button>
+        <button id="signOut" class="btn" hidden>Sign out</button>
+      </div>
+    </header>
+
+    <div id="banner" class="banner glass" hidden></div>
+
+    <section id="view-home" class="view active">
+      <div class="hero glass">
+        <button class="reactor" id="reactor" aria-label="Toggle continuous listening">
+          <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span><span class="core"></span>
+        </button>
+        <h2 id="greeting">Systems ready.</h2>
+        <p id="reply" class="muted">Tap the core to start listening, then say “Jarvis, help”.</p>
+      </div>
+      <div class="stats">
+        <div class="glass stat"><b id="sNotes">0</b><span>Notes</span></div>
+        <div class="glass stat"><b id="sOpen">0</b><span>Open tasks</span></div>
+        <div class="glass stat"><b id="sHigh">0</b><span>High priority</span></div>
+        <div class="glass stat"><b id="sConv">0</b><span>Commands</span></div>
+      </div>
+      <button id="demo" class="btn">Try demo mode (nothing is saved)</button>
+    </section>
+
+    <section id="view-memory" class="view">
+      <div class="row">
+        <button id="memReload" class="btn">Reload from Drive</button>
+        <button id="memExport" class="btn">Download copy</button>
+      </div>
+      <div class="glass panel"><h3>Conversations</h3><ul id="convList" class="list"></ul>
+        <button id="clearConv" class="btn danger">Clear history</button></div>
+      <div class="glass panel"><h3>jarvis_data.json</h3><pre id="raw"></pre></div>
+    </section>
+
+    <section id="view-notes" class="view">
+      <form id="noteForm" class="glass panel">
+        <input id="noteTitle" placeholder="Title" maxlength="120">
+        <textarea id="noteBody" placeholder="Write a note…" rows="4"></textarea>
+        <div class="row"><button class="btn primary" id="noteSave">Add note</button>
+          <button type="button" class="btn" id="noteCancel" hidden>Cancel edit</button></div>
+      </form>
+      <input id="noteSearch" type="search" placeholder="Search notes">
+      <ul id="noteList" class="list cards"></ul>
+    </section>
+
+    <section id="view-tasks" class="view">
+      <form id="taskForm" class="glass panel row">
+        <input id="taskText" placeholder="New task" required>
+        <select id="taskPriority" aria-label="Priority"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select>
+        <button class="btn primary">Add task</button>
+      </form>
+      <ul id="taskList" class="list"></ul>
+    </section>
+
+    <section id="view-voice" class="view">
+      <div class="glass panel">
+        <div class="row">
+          <button id="listen" class="btn primary">Start listening</button>
+          <button id="ptt" class="btn ptt">Hold to talk</button>
+          <button id="micMute" class="btn">Mute mic</button>
+          <button id="spkMute" class="btn">Mute voice</button>
+        </div>
+        <p id="heard" class="muted">Heard: —</p>
+        <form id="cmdForm" class="row"><input id="cmdInput" placeholder="Or type a command, e.g. add task call mom"><button class="btn">Run</button></form>
+      </div>
+      <div class="glass panel"><h3>Command history</h3><ul id="history" class="list"></ul></div>
+    </section>
+
+    <section id="view-settings" class="view">
+      <div class="glass panel form">
+        <label>What Jarvis calls you<input id="setName" maxlength="40"></label>
+        <label>Voice<select id="setVoice"></select></label>
+        <label>Speech speed <input id="setRate" type="range" min="0.7" max="1.4" step="0.1"></label>
+        <label>Recognition language<select id="setLang"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="en-IN">English (India)</option></select></label>
+        <button id="setSave" class="btn primary">Save settings</button>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="toast" class="toast glass" role="status" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/drive.js"></script>
+<script src="js/memory.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/commands.js"></script>
+<script src="js/app.js"></script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+</body>
+</html>
