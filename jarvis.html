@@ -179,7 +179,7 @@ pre{max-height:320px;overflow:auto;font-size:.8rem;color:var(--muted);white-spac
         <label>What Jarvis calls you<input id="setName" maxlength="40"></label>
         <label>Voice<select id="setVoice"></select></label>
         <label>Speech speed <input id="setRate" type="range" min="0.7" max="1.4" step="0.1"></label>
-        <label>Recognition language<select id="setLang"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="en-IN">English (India)</option></select></label>
+        <label>Recognition language<select id="setLang"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="en-IN">English (India)</option><option value="ne-NP">नेपाली (Nepali)</option></select></label>
         <button id="setSave" class="btn primary">Save settings</button>
       </div>
     </section>
@@ -368,7 +368,7 @@ MJ.memory = (() => {
 MJ.voice = (() => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const synth = window.speechSynthesis;
-  const WAKE = /\b(?:jarvis|jarvus|jervis|javis|javes)\b[\s,.:!?-]*/i;
+  const WAKE = /(?:\b(?:jarvis|jarvus|jervis|javis|javes)\b|(?:ज्या|जा|ज)र्?[भव]िस)[\s,.:!?।-]*/i;
   let rec = null, running = false, continuous = false, micMuted = false, spkMuted = false,
     speaking = false, ptt = false, releasing = false, buffer = [], interim = '',
     awaitUntil = 0, restartTimer, speakTimer;
@@ -474,7 +474,10 @@ MJ.voice = (() => {
     synth.cancel(); clearTimeout(speakTimer);
     const u = new SpeechSynthesisUtterance(text);
     const s = MJ.memory.data.settings;
-    u.voice = synth.getVoices().find(v => v.name === s.voice) || null;
+    u.lang = /[\u0900-\u097F]/.test(text) ? 'ne-NP' : 'en-US';
+    // Use the chosen voice only if it speaks the language of this reply
+    const chosen = synth.getVoices().find(v => v.name === s.voice && v.lang.slice(0, 2) === u.lang.slice(0, 2));
+    if (chosen) u.voice = chosen;
     u.rate = Number(s.rate) || 1;
     u.onend = u.onerror = () => { if (u === current) doneSpeaking(); };
     current = u;
@@ -593,17 +596,66 @@ MJ.commands = (() => {
     return askDelete('tasks', t, t.text);
   });
 
+  /* Nepali commands (verbs usually come last, so both word orders are accepted) */
+  const done = what => mem().mode === 'demo' ? `${what}, डेमोको लागि मात्र।` : `${what}।`;
+  const NOTE = '(?:नोट|टिपोट|note)', TASK = '(?:काम|टास्क|task)', MANY = '(?:\\s?हर[ूु])?';
+  const ADD = '(?:थप|राख|लेख|सेभ गर|गर|बनाउ)\\S*', SHOW = '(?:देखा|सुना|पढ)\\S*';
+  const ne = (src, fn) => register(new RegExp(src, 'i'), fn);
+
+  ne('^(?:मदत|सहयोग)', () => 'भन्नुहोस्: नोट थप, नोट देखाउ, काम थप, काम देखाउ।');
+  ne('^(?:कति बज्यो|समय)', () => 'अहिले ' + new Date().toLocaleTimeString('ne-NP', { hour: 'numeric', minute: '2-digit' }) + ' बज्यो।');
+  ne(`^(?:मेरो |मेरा )?${NOTE}${MANY}\\s+${SHOW}$`, () => {
+    need(); go('notes');
+    const n = mem().data.notes;
+    return n.length ? `${n.length} वटा नोट छन्। ${n.slice(-3).reverse().map(x => x.title).join('; ')}।` : 'कुनै नोट छैन।';
+  });
+  ne(`^(?:मेरो |मेरा )?${TASK}${MANY}\\s+${SHOW}$`, () => {
+    need(); go('tasks');
+    const t = mem().data.tasks.filter(x => !x.done);
+    return t.length ? `${t.length} वटा काम बाँकी छन्। ${t.slice(0, 5).map(x => x.text).join('; ')}।` : 'कुनै काम बाँकी छैन।';
+  });
+  ne(`^(.+?)\\s+(${NOTE}|${TASK})\\s+(?:हटा|मेटा)\\S*$`, m => {
+    const isNote = new RegExp(NOTE, 'i').test(m[2]);
+    const list = isNote ? 'notes' : 'tasks';
+    const item = match(list, m[1], isNote ? noteText : x => x.text);
+    askDelete(list, item, '');
+    return `"${isNote ? item.title : item.text}" हटाउने? हो वा होइन?`;
+  });
+  ne(`^(.+?)\\s+${TASK}\\s+(?:सकियो|सक्यो|सकेँ|पूरा भयो)$`, async m => {
+    const t = match('tasks', m[1], x => x.text);
+    await mem().editMemory('tasks', t.id, { done: true });
+    return done('काम पूरा भयो');
+  });
+  const addNote = async m => {
+    const body = m[1].trim();
+    await mem().saveMemory('notes', { title: body.split(/\s+/).slice(0, 6).join(' '), body });
+    return done('तपाईंको नोट सेभ गरियो');
+  };
+  const addTask = async m => {
+    await mem().saveMemory('tasks', { text: m[1].trim(), priority: 'medium', done: false });
+    return done('काम थपियो');
+  };
+  ne(`^(?:नयाँ )?${NOTE}\\s+${ADD}\\s+(.+)$`, addNote);
+  ne(`^(.+?)\\s+(?:भनेर )?${NOTE}\\s+${ADD}$`, addNote);
+  ne(`^(?:नयाँ )?${TASK}\\s+${ADD}\\s+(.+)$`, addTask);
+  ne(`^(.+?)\\s+(?:भन्ने )?${TASK}\\s+${ADD}$`, addTask);
+  ne('^(?:नोट|टिपोट)\\s+(.+)$', addNote);
+
   async function reply(input) {
-    const text = input.trim().replace(/^(?:hey |ok )?(?:jarvis|javes|javis)\b[\s,]*/i, '').replace(/^please\s+/i, '').replace(/[.?!]+$/, '');
+    const text = input.trim().replace(/^(?:hey |ok )?(?:(?:jarvis|javes|javis)\b|(?:ज्या|जा|ज)र्?[भव]िस)[\s,]*/i, '').replace(/^please\s+/i, '').replace(/[.?!।]+$/, '')
+      // Common mishearings of "add note" / "add task"
+      .replace(/^(?:add|at|and|ad|had|i did|i'd|save|new) (?:a )?(?:note|not|node|nod|knot)\b/i, 'add note')
+      .replace(/^(?:and|at|ad|had|i did|i'd) (?:a )?(?:task|tusk|desk)\b/i, 'add task');
     if (confirm) {
       const c = confirm; confirm = null;
-      if (Date.now() < c.until && /^(yes|yeah|confirm|do it)$/i.test(text)) { await c.run(); return saved('Deleted'); }
-      if (/^(no|nope|cancel)$/i.test(text)) return 'Cancelled.';
+      if (Date.now() < c.until && /^(yes|yeah|confirm|do it|हो|हुन्छ|हजुर)$/i.test(text)) { await c.run(); return /[\u0900-\u097F]/.test(text) ? done('हटाइयो') : saved('Deleted'); }
+      if (/^(no|nope|cancel|होइन|हुँदैन|पर्दैन)$/i.test(text)) return /[\u0900-\u097F]/.test(text) ? 'ठीक छ, रद्द गरियो।' : 'Cancelled.';
     }
     for (const [re, fn] of routes) {
       const m = text.match(re.flags.includes('i') ? re : new RegExp(re.source, re.flags + 'i'));
       if (m) { m[0] = m[0].toLowerCase(); if (m[1] && /^(home|memory|tasks?|notes?|voice.*|settings)$/i.test(m[1])) m[1] = m[1].toLowerCase(); return fn(m); }
     }
+    if (/[\u0900-\u097F]/.test(text)) return 'मैले बुझिनँ। "मदत" भन्नुहोस्।';
     return `I don't know how to do that yet. Say "help" for commands.`;
   }
 
